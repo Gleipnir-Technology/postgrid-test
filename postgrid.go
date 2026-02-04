@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,11 +40,57 @@ type ContactListResponse struct {
 	Data       []Contact `json:"data"`
 }
 
+// CreateTemplateRequest represents the parameters for creating a new template
+type CreateTemplateRequest struct {
+	Description string `json:"description"`
+	HTML        string `json:"html"`
+}
+
 // PostGridClient is a simple API client for PostGrid
 type PostGridClient struct {
 	APIKey     string
 	BaseURL    string
 	HTTPClient *http.Client
+}
+
+/*
+	{
+	  "object": "list",
+	  "limit": 10,
+	  "skip": 0,
+	  "totalCount": 1,
+	  "data": [
+	    {
+	      "id": "template_c6HSqnsD1h2zoeHJ6Z9EEA",
+	      "object": "template",
+	      "live": false,
+	      "deleted": false,
+	      "description": "Test",
+	      "html": "<b>Hello</b> updated world!",
+	      "createdAt": "2020-11-12T23:15:46.750Z",
+	      "updatedAt": "2020-11-12T23:16:36.142Z"
+	    }
+	  ]
+	}
+*/
+type ResponseTemplateList struct {
+	Object     string     `json:"object"`
+	Limit      int        `json:"limit"`
+	Skip       int        `json:"skip"`
+	TotalCount int        `json:"totalCount"`
+	Data       []Template `json:"data"`
+}
+
+// Template represents a template from the PostGrid API
+type Template struct {
+	ID          string    `json:"id"`
+	Object      string    `json:"object"`
+	Live        bool      `json:"live"`
+	Deleted     bool      `json:"deleted"`
+	Description string    `json:"description"`
+	HTML        string    `json:"html"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 // NewPostGridClient creates a new PostGrid API client
@@ -54,6 +102,52 @@ func NewPostGridClient(apiKey string) *PostGridClient {
 			Timeout: 30 * time.Second,
 		},
 	}
+}
+
+// CreateTemplate creates a new template in the PostGrid API
+func (c *PostGridClient) CreateTemplate(template *CreateTemplateRequest) (*Template, error) {
+	// Create form data for URL-encoded request
+	formData := url.Values{}
+	formData.Add("description", template.Description)
+	formData.Add("html", template.HTML)
+
+	// Create request
+	url := fmt.Sprintf("%s/print-mail/v1/templates", c.BaseURL)
+	req, err := http.NewRequest("POST", url, strings.NewReader(formData.Encode()))
+	if err != nil {
+		return nil, fmt.Errorf("error creating request: %w", err)
+	}
+
+	// Add headers
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("x-api-key", c.APIKey)
+	req.Header.Set("Idempotency-Key", uuid.NewString()) // Generate unique idempotency key
+
+	// Make the request
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error making request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Check for non-200 status codes
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	// Parse the response
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("error reading response body: %w", err)
+	}
+
+	var createdTemplate Template
+	if err := json.Unmarshal(body, &createdTemplate); err != nil {
+		return nil, fmt.Errorf("error unmarshaling JSON: %w", err)
+	}
+
+	return &createdTemplate, nil
 }
 
 // GetContacts retrieves contacts from the PostGrid API
@@ -95,4 +189,45 @@ func (c *PostGridClient) GetContacts() (*ContactListResponse, error) {
 	}
 
 	return &contactsList, nil
+}
+
+// GetTemplates retrieves templates from the PostGrid API
+func (c *PostGridClient) GetTemplates() (*ResponseTemplateList, error) {
+	// Create request
+	url := fmt.Sprintf("%s/print-mail/v1/templates", c.BaseURL)
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("error creating request: %w", err)
+	}
+
+	// Add headers
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", c.APIKey)
+	req.Header.Set("Idempotency-Key", uuid.NewString()) // Generate unique idempotency key
+
+	// Make the request
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error making request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Check for non-200 status codes
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	// Parse the response
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("error reading response body: %w", err)
+	}
+
+	var templateList ResponseTemplateList
+	if err := json.Unmarshal(body, &templateList); err != nil {
+		return nil, fmt.Errorf("error unmarshaling JSON: %w", err)
+	}
+
+	return &templateList, nil
 }
