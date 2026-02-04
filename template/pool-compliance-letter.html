@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Swimming Pool Self-Reporting Notice</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; margin: 40px; }
+        .letterhead { text-align: center; margin-bottom: 30px; }
+        .date { text-align: right; margin-bottom: 20px; }
+        .address { margin-bottom: 30px; }
+        .signature { margin-top: 40px; }
+        .notice-box { border: 1px solid #000; padding: 15px; margin: 20px 0; background-color: #f9f9f9; }
+        .photo-section { margin: 30px 0; text-align: center; }
+        .cta { background-color: #eaeaea; padding: 15px; margin-top: 30px; text-align: center; font-weight: bold; }
+        ul { margin-left: 30px; }
+    </style>
+</head>
+<body>
+    <div class="letterhead">
+        <h1>DELTA MOSQUITO CONTROL DISTRICT</h1>
+        <p>1234 Vector Control Way, Delta City, CA 95123</p>
+        <p>Phone: (555) 123-4567 | Email: pools@deltamosquito.org</p>
+    </div>
+
+    <div class="date">
+        {{CurrentDate}}
+    </div>
+
+    <div class="address">
+	    {{to.firstName}} {{to.lastName}}<br>
+        {{to.addressLine1}}<br>
+        {{to.addressLine2}}<br>
+	{{to.provinceOrState}}, {{to.countryCode}} {{to.postalOrZip}}
+    </div>
+
+    <p>RE: <strong>REQUIRED SWIMMING POOL INSPECTION SELF-REPORTING</strong></p>
+
+    <p>Dear {{to.firstName}},</p>
+
+    <p>Our records indicate that you are the owner/resident of a property with a swimming pool located at <strong>{{PropertyAddress}}</strong>. Under Local Ordinance 123.45, the Delta Mosquito Control District requires all swimming pool owners to self-report on the current condition and maintenance status of their pools.</p>
+    
+    <p>Standing water in unmaintained pools creates ideal breeding grounds for mosquitoes, which can spread serious diseases including West Nile Virus, Zika, and others.</p>
+
+    <div class="notice-box">
+        <p><strong>Your property has been selected for mandatory self-reporting for the following reasons:</strong></p>
+        <ul>
+		{{Reasons}}
+        </ul>
+    </div>
+
+    <div class="photo-section">
+        <p><strong>Recent Aerial Photography of Your Property</strong></p>
+        <img src="{{AerialPhotoUrl}}" alt="Aerial photo of pool" style="max-width: 100%; max-height: 300px; border: 1px solid #000;">
+        <p><em>Image Date: {{AerialPhotoDate}}</em></p>
+    </div>
+
+    <p>We understand that circumstances may have changed since this image was taken. That's why we're requesting your cooperation in providing current information about your pool's status.</p>
+
+    <div class="cta">
+        <p>REQUIRED ACTION: Please visit<br>
+        <a href="https://report.mosquitoes.online/self-report/{{ReportID}}">https://report.mosquitoes.online/self-report/{{ReportID}}</a><br>
+        by {{DueDate}} to confirm your pool information, upload a current photo, and certify your compliance status.</p>
+    </div>
+
+    <p>Failure to complete the required self-reporting may result in an on-site inspection and possible fines as outlined in Ordinance 123.45, Section B.</p>
+
+    <p>If you have questions or need assistance, please contact our Pool Program Coordinator at (555) 123-4567 ext. 101.</p>
+
+    <div class="signature">
+        <p>Sincerely,</p>
+        <p>{{OfficialName}}<br>
+        Vector Control Specialist<br>
+        Delta Mosquito Control District</p>
+    </div>
+</body>
+</html>

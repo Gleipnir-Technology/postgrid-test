@@ -1,16 +1,15 @@
 package main
 
 import (
-	"html/template"
+	"fmt"
+	"io/ioutil"
 	"os"
 	"path/filepath"
 )
 
-func loadTemplatesMap() (map[string]*template.Template, error) {
-	// Create a map to store templates
-	templates := make(map[string]*template.Template)
+func loadTemplatesMap() (map[string]string, error) {
+	templates := make(map[string]string)
 
-	// Find all template files
 	err := filepath.Walk("./template", func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -18,14 +17,12 @@ func loadTemplatesMap() (map[string]*template.Template, error) {
 
 		// Skip directories
 		if !info.IsDir() {
-			// Parse the template file
-			tmpl, err := template.ParseFiles(path)
-			if err != nil {
-				return err
-			}
-
 			// Store in map using the path as key
-			templates[path] = tmpl
+			content, err := ioutil.ReadFile(path)
+			if err != nil {
+				return fmt.Errorf("Failed to read %s: %w", path, err)
+			}
+			templates[path] = string(content)
 		}
 		return nil
 	})
