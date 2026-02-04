@@ -9,3 +9,7 @@ $ nix develop
 $ go build .
 ```
 
+## Hacking
+```shell
+$ POSTGRID_API_KEY air
+```
